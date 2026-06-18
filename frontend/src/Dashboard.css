@@ -19,51 +19,50 @@
   font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
 }
 
+/* ================== LAYOUT ================== */
+.dashboard-layout {
+  display: flex;
+  gap: 40px;
+  justify-content: center;
+  width: 100%;
+  max-width: 1200px;
+}
+
 /* ================== CARD ================== */
 .dashboard-card {
   width: 100%;
   max-width: 480px;
-  background:
-    linear-gradient(
-      180deg,
-      rgba(2, 6, 23, 0.95),
-      rgba(2, 6, 23, 0.85)
-    );
+  background: linear-gradient(180deg, rgba(2, 6, 23, 0.95), rgba(2, 6, 23, 0.85));
   backdrop-filter: blur(28px);
   border-radius: 26px;
-  border: 1px solid rgba(148, 163, 184, 0.12);
+  border: 1px solid rgba(148, 163, 184, 0.15);
   box-shadow:
     0 40px 90px rgba(0, 0, 0, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
   overflow: hidden;
 }
 
 /* ================== HEADER ================== */
 .dashboard-header {
-  background:
-    linear-gradient(
-      180deg,
-      rgba(2, 6, 23, 0.95),
-      rgba(15, 23, 42, 0.95)
-    );
+  background: linear-gradient(180deg, rgba(2, 6, 23, 0.95), rgba(15, 23, 42, 0.95));
   padding: 28px 30px;
-  position: relative;
-  text-align: center;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .dashboard-header h1 {
   font-size: 24px;
   font-weight: 600;
   letter-spacing: 0.8px;
-  color: #E5E7EB;
+  color: #F8FAFC;
+  text-align: center;
+  flex: 1;
 }
 
 /* ================== CONNECTION ================== */
 .connection-status {
-  position: absolute;
-  top: 18px;
-  right: 22px;
   padding: 6px 14px;
   border-radius: 999px;
   font-size: 11px;
@@ -71,13 +70,13 @@
 }
 
 .connection-status.connected {
-  background: rgba(34, 197, 94, 0.2);
-  color: #22C55E;
+  background: rgba(34, 197, 94, 0.25);
+  color: #4ADE80;
 }
 
 .connection-status.disconnected {
   background: rgba(239, 68, 68, 0.25);
-  color: #EF4444;
+  color: #F87171;
 }
 
 /* ================== CONTENT ================== */
@@ -87,34 +86,20 @@
 
 /* ================== USER INFO ================== */
 .user-info {
-  background:
-    linear-gradient(
-      180deg,
-      rgba(30, 41, 59, 0.95),
-      rgba(37, 54, 82, 0.95)
-    );
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.95), rgba(37, 54, 82, 0.95));
   border-radius: 18px;
   padding: 22px;
   display: grid;
   grid-template-columns: 120px 1fr;
   gap: 14px 18px;
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  box-shadow:
-    0 10px 25px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  transition: all 0.3s ease;
-}
-
-.user-info:hover {
-  transform: translateY(-2px);
-  box-shadow:
-    0 14px 30px rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
 }
 
 .info-label {
   font-size: 11px;
   letter-spacing: 1.2px;
-  color: #94A3B8;
+  color: #CBD5E1;
   font-weight: 600;
   text-transform: uppercase;
 }
@@ -122,24 +107,19 @@
 .info-value {
   font-size: 15px;
   font-weight: 600;
-  color: #E5E7EB;
+  color: #F8FAFC;
 }
 
-/* ================== USAGE DROPDOWN ================== */
+/* ================== DROPDOWN ================== */
 .usage-dropdown {
   width: 100%;
   padding: 12px 14px;
   border-radius: 14px;
-  border: 1px solid rgba(56, 189, 248, 0.4);
+  border: 1px solid rgba(56, 189, 248, 0.45);
   background: #1E293B;
   font-size: 14px;
   font-weight: 600;
-  color: #E5E7EB;
-}
-
-.usage-dropdown:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+  color: #F8FAFC;
 }
 
 /* ================== METRICS ================== */
@@ -150,308 +130,270 @@
 }
 
 .metric-card {
-  background:
-    linear-gradient(
-      180deg,
-      rgba(30, 41, 59, 0.95),
-      rgba(37, 54, 82, 0.95)
-    );
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.95), rgba(37, 54, 82, 0.95));
   border-radius: 20px;
   padding: 22px;
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  box-shadow:
-    0 10px 25px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  transition: all 0.3s ease;
-}
-
-.metric-card:hover {
-  transform: translateY(-2px);
-  box-shadow:
-    0 14px 30px rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
 }
 
 .metric-label {
   font-size: 11px;
   letter-spacing: 1px;
-  color: #94A3B8;
+  color: #CBD5E1;
   text-transform: uppercase;
-  margin-bottom: 6px;
 }
 
 .metric-value {
   font-size: 26px;
   font-weight: 600;
-  letter-spacing: -0.4px;
-  color: #E5E7EB;
+  color: #F8FAFC;
 }
 
-/* ===== STATE COLORS ===== */
-.metric-value.normal { color: #22C55E; }
-.metric-value.warning { color: #EAB308; }
-.metric-value.exceeded { color: #EF4444; }
+.metric-value.normal { color: #4ADE80; }
+.metric-value.warning { color: #FACC15; }
+.metric-value.exceeded { color: #F87171; }
 
 /* ================== PROGRESS ================== */
 .progress-bar {
   width: 100%;
   height: 6px;
-  background: rgba(148, 163, 184, 0.15);
+  background: rgba(148, 163, 184, 0.2);
   border-radius: 999px;
-  overflow: hidden;
   margin-top: 14px;
+  overflow: hidden;
 }
 
 .progress-fill {
   height: 100%;
   border-radius: 999px;
-  position: relative;
-  overflow: hidden;
 }
 
-.progress-fill.normal {
-  background: linear-gradient(90deg, #22C55E, #16A34A);
-}
-
-.progress-fill.warning {
-  background: linear-gradient(90deg, #FACC15, #EAB308);
-}
-
-.progress-fill.exceeded {
-  background: linear-gradient(90deg, #EF4444, #DC2626);
-}
-
-.progress-fill::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    120deg,
-    rgba(255,255,255,0.25),
-    rgba(255,255,255,0.05),
-    rgba(255,255,255,0.25)
-  );
-  opacity: 0.3;
-  animation: waterShimmer 6.5s linear infinite;
-}
-
-/* ================== STATUS ================== */
-.status-section {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 22px;
-}
-
-.status-indicator {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 22px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 1px;
-}
-
-.status-indicator.normal {
-  background: rgba(34, 197, 94, 0.22);
-  color: #22C55E;
-}
-
-.status-indicator.warning {
-  background: rgba(234, 179, 8, 0.22);
-  color: #EAB308;
-}
-
-.status-indicator.exceeded {
-  background: rgba(239, 68, 68, 0.25);
-  color: #EF4444;
-}
-
-.status-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
-}
+.progress-fill.normal { background: linear-gradient(90deg, #22C55E, #16A34A); }
+.progress-fill.warning { background: linear-gradient(90deg, #FACC15, #EAB308); }
+.progress-fill.exceeded { background: linear-gradient(90deg, #EF4444, #DC2626); }
 
 /* ================== MESSAGE ================== */
 .message {
-  margin: 0 26px 26px;
-  padding: 16px 18px;
+  margin-top: 20px;
+  padding: 16px;
   border-radius: 16px;
   font-size: 13px;
   font-weight: 600;
-}
-
-.message.normal {
-  background: rgba(34, 197, 94, 0.2);
-  color: #22C55E;
-}
-
-.message.warning {
-  background: rgba(234, 179, 8, 0.2);
-  color: #EAB308;
+  text-align: center;
 }
 
 .message.exceeded {
-  background: rgba(239, 68, 68, 0.22);
-  color: #EF4444;
+  background: rgba(239, 68, 68, 0.25);
+  color: #F87171;
 }
 
-/* ================== TOAST ================== */
-.toast {
-  position: fixed;
-  bottom: 28px;
-  right: 28px;
-  padding: 16px 22px;
+/* ================== RESET BUTTON ================== */
+button {
+  width: 100%;
+  margin-top: 14px;
+  padding: 14px;
   border-radius: 16px;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  background: linear-gradient(180deg, rgba(127, 29, 29, 0.8), rgba(88, 28, 28, 0.9));
+  color: #FECACA;
   font-size: 14px;
-  font-weight: 600;
-  background: #020617;
-  color: #E5E7EB;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.25s ease;
 }
 
-/* ================== MOBILE ================== */
-@media (max-width: 520px) {
-  .dashboard-card {
-    border-radius: 20px;
-  }
-  .metric-value {
-    font-size: 22px;
-  }
+button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 30px rgba(239, 68, 68, 0.35);
 }
 
-/* ================== SHIMMER ANIMATION ================== */
-@keyframes waterShimmer {
-  from { transform: translateX(-60%); }
-  to { transform: translateX(60%); }
-}
-
-/* ================== EXTRA USAGE SUMMARY ================== */
+/* ================== EXTRA SUMMARY ================== */
 .extra-summary {
-  margin-top: 22px;
+  margin-top: 20px;
   padding: 20px;
   border-radius: 18px;
-  background:
-    linear-gradient(
-      180deg,
-      rgba(30, 41, 59, 0.95),
-      rgba(37, 54, 82, 0.95)
-    );
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  box-shadow:
-    0 10px 25px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  background: linear-gradient(180deg, rgba(30,41,59,0.95), rgba(37,54,82,0.95));
+  border: 1px solid rgba(148,163,184,0.22);
 }
 
 .extra-summary h3 {
   font-size: 14px;
   letter-spacing: 1px;
   text-transform: uppercase;
-  color: #94A3B8;
-  margin-bottom: 12px;
+  color: #CBD5E1;
+  margin-bottom: 10px;
 }
 
 .extra-summary p {
   font-size: 14px;
   font-weight: 600;
-  color: #E5E7EB;
-  margin-bottom: 6px;
+  color: #F1F5F9;
 }
 
-/* ================== RECHARGE SECTION ================== */
+/* ================== RECHARGE ================== */
+.desktop-recharge {
+  width: 380px;
+}
+
 .recharge-section {
-  margin-top: 22px;
-  padding: 22px;
-  border-radius: 20px;
-  background:
-    linear-gradient(
-      180deg,
-      rgba(30, 41, 59, 0.95),
-      rgba(37, 54, 82, 0.95)
-    );
-  border: 1px solid rgba(239, 68, 68, 0.25);
-  box-shadow:
-    0 10px 25px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  text-align: center;
+  background: linear-gradient(180deg, rgba(30,41,59,0.95), rgba(37,54,82,0.95));
+  border-radius: 26px;
+  padding: 26px;
+  border: 1px solid rgba(148,163,184,0.22);
+  box-shadow: 0 30px 70px rgba(0,0,0,0.55);
 }
 
 .recharge-section h3 {
-  font-size: 14px;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: #EF4444;
+  font-size: 16px;
+  color: #F8FAFC;
   margin-bottom: 16px;
 }
 
-/* ================== INPUT ================== */
 .recharge-section input {
   width: 100%;
-  padding: 12px 14px;
+  padding: 14px;
   border-radius: 14px;
-  border: 1px solid rgba(239, 68, 68, 0.4);
-  background: #1E293B;
+  border: 1px solid rgba(56,189,248,0.4);
+  background: #020617;
+  color: #F8FAFC;
   font-size: 14px;
-  font-weight: 600;
-  color: #E5E7EB;
-  outline: none;
-  transition: 0.3s ease;
+  margin-bottom: 16px;
 }
 
-.recharge-section input:focus {
-  border-color: #EF4444;
-  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25);
-}
+/* ================== MOBILE ================== */
+@media (max-width: 1024px) {
+  .dashboard-layout {
+    flex-direction: column;
+    align-items: center;
+  }
 
-/* ================== AMOUNT TEXT ================== */
-.recharge-section p {
-  margin-top: 14px;
-  font-size: 16px;
-  font-weight: 600;
-  color: #EF4444;
+  .desktop-recharge {
+    width: 100%;
+    max-width: 480px;
+  }
 }
-
-/* ================== QR CODE WRAPPER ================== */
-.recharge-section canvas {
-  margin-top: 16px;
-  padding: 12px;
-  border-radius: 16px;
-  background: white;
-}
-
-/* ================== BUTTON ================== */
-.recharge-section button {
-  margin-top: 18px;
-  width: 100%;
-  padding: 12px;
-  border-radius: 14px;
-  border: none;
-  font-size: 14px;
-  font-weight: 600;
+/* ================== RECHARGE INPUT FIX ================== */
+.recharge-section input {
+  font-size: 18px;          /* bigger numbers */
+  font-weight: 700;
+  padding: 16px 18px;       /* more breathing space */
   letter-spacing: 0.5px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  background: linear-gradient(90deg, #EF4444, #DC2626);
-  color: white;
 }
 
-.recharge-section button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 25px rgba(239, 68, 68, 0.35);
-}
-
-.recharge-section button:active {
-  transform: scale(0.98);
-}
-
-/* ================== STATUS MESSAGE IMPROVED ================== */
-.message {
-  margin: 0 26px 20px;
-  padding: 16px 18px;
-  border-radius: 16px;
-  font-size: 13px;
+/* ================== TOTAL AMOUNT FIX ================== */
+.recharge-section p {
+  margin: 14px 0 18px;
+  font-size: 15px;
   font-weight: 600;
+  color: #CBD5E1;
   text-align: center;
+}
+
+/* Highlight the amount */
+.recharge-section p::after {
+  content: "";
+  display: block;
+  height: 1px;
+  margin-top: 12px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(148,163,184,0.4),
+    transparent
+  );
+}
+
+/* ================== QR ALIGNMENT ================== */
+.qr-wrapper {
+  display: flex;
+  justify-content: center;
+  margin: 18px 0;
+}
+
+/* ================== PAY BUTTON REFINEMENT ================== */
+.recharge-section button {
+  margin-top: 16px;
+  padding: 14px;
+  font-size: 15px;
+  font-weight: 700;
+  border-radius: 16px;
+}
+
+/* =========================================================
+   DESKTOP COMMAND CENTER LAYOUT (DESKTOP ONLY)
+   ========================================================= */
+/* =========================================================
+   DESKTOP OPTIMAL LAYOUT (SAFE + GUARANTEED)
+   ========================================================= */
+@media (min-width: 1024px) {
+
+  /* Make main dashboard wider */
+  .dashboard-card {
+    max-width: 1000px;
+    width: 100%;
+    border-radius: 20px;
+  }
+
+  /* Split content into two columns */
+  .dashboard-content {
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 32px;
+    align-items: start;
+  }
+
+  /* Left column feel */
+  .user-info,
+  .extra-summary {
+    margin-top: 0;
+  }
+
+  /* Right column emphasis */
+  .metrics-section {
+    margin-top: 0;
+  }
+
+  /* Chart gets more space */
+  .metrics-section .metric-card:last-child {
+    min-height: 260px;
+  }
+
+  /* Center card on page, not phone-sized */
+  .dashboard-layout {
+    justify-content: center;
+  }
+}
+
+/* =========================================================
+   DESKTOP BACKGROUND & OUTER SPACING FIX (ONLY)
+   ========================================================= */
+@media (min-width: 1024px) {
+
+  /* Reduce excessive background space */
+  .dashboard-container {
+    padding: 24px;
+  }
+
+  /* Pull dashboard + recharge closer together */
+  .dashboard-layout {
+    gap: 24px;
+  }
+
+  /* Prevent floating-in-space feeling */
+  .dashboard-layout::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 80%;
+    height: 65%;
+    background: rgba(0, 0, 0, 0.10);
+    filter: blur(140px);
+    z-index: -1;
+  }
+
+  .dashboard-layout {
+    position: relative;
+  }
 }

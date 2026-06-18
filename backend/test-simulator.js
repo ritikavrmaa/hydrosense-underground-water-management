@@ -1,73 +1,70 @@
-// Test script to simulate ESP32 sending water usage data
-// This feeds the backend so the React dashboard updates
+/**
+ * test-simulator.js
+ * Simulates ESP32 water flow updates for multiple users
+ */
 
-const axios = require('axios');
+const axios = require("axios");
 
-const SERVER_URL = 'http://localhost:3001/api/water-usage';
+/* ================= CONFIG ================= */
+const SERVER_URL = "http://localhost:3001/api/water-usage"; 
+// ⚠️ Change to LAN IP if backend is on another machine
 
-// Configuration
-const config = {
-  userId: '1',
-  borewellNo: 'BW001',
-  simulationInterval: 3000, // every 3 seconds
-  flowRate: 2.5 // liters per interval
-};
+/* ================= USERS ================= */
+const USERS = [
+  { userId: "1", borewellNo: "BW001" },
+  { userId: "2", borewellNo: "BW002" },
+  { userId: "3", borewellNo: "BW003" }
+];
 
-let totalSent = 0;
-let interval = null;
+/* ================= SIMULATION SETTINGS ================= */
+// liters per update (delta)
+const MIN_LITERS = 20;   // very slow flow
+const MAX_LITERS = 25;   // fast flow
 
-async function sendWaterUsage() {
+// interval in milliseconds
+const INTERVAL = 2000;
+
+/* ================= STATE ================= */
+let counters = USERS.map(() => 0); // track each user separately
+let running = true;
+
+/* ================= SIMULATOR FUNCTION ================= */
+async function sendFakeFlow(user, index) {
+  if (!running) return;
+
+  const litersUsed = Math.random() * (MAX_LITERS - MIN_LITERS) + MIN_LITERS;
+
+  const payload = {
+    userId: user.userId,
+    borewellNo: user.borewellNo,
+    litersUsed: Number(litersUsed.toFixed(3))
+  };
+
   try {
-    const data = {
-      userId: config.userId,
-      borewellNo: config.borewellNo,
-      litersUsed: config.flowRate
-    };
+    const res = await axios.post(SERVER_URL, payload);
+    const data = res.data?.data;
 
-    console.log(`\n📊 Sending ${config.flowRate}L to server...`);
+    console.log(
+      `User ${user.userId} | #${++counters[index]}  Sent: ${payload.litersUsed} L  | ` +
+      `Used: ${data.usedToday.toFixed(2)} / ${data.dailyLimit} L  | ` +
+      `Status: ${data.status}`
+    );
 
-    const response = await axios.post(SERVER_URL, data);
-
-    totalSent += config.flowRate;
-
-    console.log('✅ Server response:');
-    console.log(`   Status: ${response.data.status}`);
-    console.log(`   Remaining: ${response.data.remaining}L`);
-    console.log(`   Message: ${response.data.message}`);
-    console.log(`   Total sent: ${totalSent.toFixed(1)}L`);
-
-    // 🔴 STOP simulation when limit exceeded
-    if (response.data.status === 'exceeded') {
-      console.log('\n🛑 LIMIT EXCEEDED');
-      console.log('🚫 Water supply should now be OFF');
-      console.log('⏹️  Stopping simulator');
-
-      clearInterval(interval);
+    if (data.status === "exceeded") {
+      console.log(`🚨 User ${user.userId} LIMIT EXCEEDED – stopping simulator for this user`);
+      // stop this user by removing from interval
+      clearInterval(user.interValRef);
     }
 
-  } catch (error) {
-    console.error('❌ Error sending data:', error.message);
-    if (error.response) {
-      console.error('   Server says:', error.response.data);
-    }
+  } catch (err) {
+    console.error(`❌ User ${user.userId} error:`, err.message);
   }
 }
 
-// Startup logs
-console.log('🚀 Starting water usage simulation');
-console.log(`👤 User ID: ${config.userId}`);
-console.log(`🚰 Borewell: ${config.borewellNo}`);
-console.log(`💧 Flow rate: ${config.flowRate}L / ${config.simulationInterval / 1000}s`);
-console.log('⏳ Press Ctrl+C to stop manually\n');
+/* ================= START SIMULATION ================= */
+console.log("🚰 Multi-User Water Flow Simulator Started");
+console.log("Press CTRL + C to stop\n");
 
-// Start simulation
-sendWaterUsage();
-interval = setInterval(sendWaterUsage, config.simulationInterval);
-
-// Graceful shutdown
-process.on('SIGINT', () => {
-  console.log('\n\n👋 Simulation stopped manually');
-  console.log(`📊 Total water sent: ${totalSent.toFixed(1)}L`);
-  clearInterval(interval);
-  process.exit(0);
+USERS.forEach((user, index) => {
+  user.interValRef = setInterval(() => sendFakeFlow(user, index), INTERVAL);
 });

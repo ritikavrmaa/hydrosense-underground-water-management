@@ -1,19 +1,28 @@
+require('dotenv').config();
+
 const axios = require('axios');
 const express = require('express');
 const http = require('http');
 const WebSocket = require('ws');
 const cors = require('cors');
 const path = require('path');
+const Razorpay = require('razorpay');
+const crypto = require('crypto');
 
-// ================= CONSTANTS =================
-const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+/* ================= CONSTANTS ================= */
 const COST_PER_LITER = 10;
 
-// ================= TELEGRAM =================
+/* ================= RAZORPAY ================= */
+const razorpay = new Razorpay({
+  key_id: process.env.REACT_APP_RAZORPAY_KEY_ID,
+  key_secret: process.env.RAZORPAY_KEY_SECRET
+});
+
+/* ================= TELEGRAM ================= */
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID;
 
-// ================= APP SETUP =================
+/* ================= APP ================= */
 const app = express();
 const server = http.createServer(app);
 const wss = new WebSocket.Server({ server });
@@ -21,7 +30,7 @@ const wss = new WebSocket.Server({ server });
 app.use(cors());
 app.use(express.json());
 
-// ================= TELEGRAM ALERT =================
+/* ================= TELEGRAM ALERT ================= */
 async function sendTelegramAlert(message) {
   if (!TELEGRAM_BOT_TOKEN || !TELEGRAM_CHAT_ID) return;
 
@@ -34,13 +43,12 @@ async function sendTelegramAlert(message) {
         parse_mode: 'Markdown'
       }
     );
-    console.log('📨 Telegram alert sent');
   } catch (err) {
-    console.error('❌ Telegram error:', err.message);
+    console.error('Telegram error:', err.message);
   }
 }
 
-// ================= LIMITS =================
+/* ================= USAGE LIMITS ================= */
 const USAGE_LIMITS = {
   home: 100,
   apartment: 500,
@@ -48,30 +56,30 @@ const USAGE_LIMITS = {
   industry: 5000
 };
 
-// ================= USER STORE =================
+/* ================= DATA STORE ================= */
 const userData = new Map();
 
-// ================= TIME HELPERS =================
-function getISTMidnightTimestamp() {
-  const nowUTC = Date.now();
-  const nowIST = nowUTC + IST_OFFSET_MS;
-  const istDate = new Date(nowIST);
-  istDate.setHours(0, 0, 0, 0);
-  return istDate.getTime() - IST_OFFSET_MS;
-}
-
+/* ================= TIME (IST) ================= */
 function getNextISTMidnightTimestamp() {
-  return getISTMidnightTimestamp() + 24 * 60 * 60 * 1000;
+  const now = new Date();
+  const ist = new Date(
+    now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })
+  );
+
+  const msToday =
+    ist.getHours() * 3600000 +
+    ist.getMinutes() * 60000 +
+    ist.getSeconds() * 1000 +
+    ist.getMilliseconds();
+
+  return Date.now() + (86400000 - msToday);
 }
 
-function getRemainingTime() {
-  const diff = getNextISTMidnightTimestamp() - Date.now();
-  const h = Math.floor(diff / (1000 * 60 * 60));
-  const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-  return `${h}h ${m}m`;
+function getTodayISTMidnightTimestamp() {
+  return getNextISTMidnightTimestamp() - 86400000;
 }
 
-// ================= USER INIT =================
+/* ================= USER INIT ================= */
 function getUserData(userId, borewellNo) {
   const key = `${userId}_${borewellNo}`;
 
@@ -80,72 +88,78 @@ function getUserData(userId, borewellNo) {
       name: `User ${userId}`,
       borewellNo,
       usageType: 'home',
-      baseLimit: USAGE_LIMITS.home,
-      dailyLimit: USAGE_LIMITS.home,
+
       usedToday: 0,
       extraLitersPurchased: 0,
       totalExtraAmountPaid: 0,
+
       status: 'normal',
       lastAlert: null,
-      lastReset: getISTMidnightTimestamp()
+      lastReset: getTodayISTMidnightTimestamp(),
+
+      lastSeen: null
     });
   }
 
   return userData.get(key);
 }
 
-// ================= DAILY RESET =================
+/* ================= RESET HELPERS ================= */
+function resetUserCompletely(obj) {
+  obj.usedToday = 0;
+  obj.extraLitersPurchased = 0;
+  obj.totalExtraAmountPaid = 0;
+  obj.status = 'normal';
+  obj.lastAlert = null;
+}
+
+/* ================= DAILY RESET ================= */
 function checkAndResetDaily(obj) {
-  const todayMidnight = getISTMidnightTimestamp();
+  const todayMidnight = getTodayISTMidnightTimestamp();
 
   if (obj.lastReset < todayMidnight) {
-    obj.usedToday = 0;
-    obj.dailyLimit = obj.baseLimit;
-    obj.extraLitersPurchased = 0;
-    obj.totalExtraAmountPaid = 0;
-    obj.status = 'normal';
-    obj.lastAlert = null;
+    resetUserCompletely(obj);
     obj.lastReset = todayMidnight;
-    console.log('🔄 Daily reset completed (IST)');
   }
 }
 
-// ================= DASHBOARD LOGIC =================
+/* ================= DASHBOARD LOGIC ================= */
 function calculateDashboardData(obj, userId, borewellNo) {
   checkAndResetDaily(obj);
 
-  const limit = obj.dailyLimit;
+  const baseLimit =
+    USAGE_LIMITS[obj.usageType] || USAGE_LIMITS.home;
+
+  const totalAllowed =
+    baseLimit + obj.extraLitersPurchased;
+
   const used = obj.usedToday;
-  const warningLimit = limit * 0.8;
+  const warningLimit = totalAllowed * 0.8;
 
   let status = 'normal';
 
-  if (used >= limit) {
+  if (used >= totalAllowed) {
     status = 'exceeded';
 
     if (obj.lastAlert !== 'exceeded') {
       sendTelegramAlert(
-        `🚫 *WATER LIMIT REACHED*\n\n` +
-        `Borewell: ${borewellNo}\n` +
-        `Used: ${limit} / ${limit} L\n\n` +
-        `❌ Supply stopped`
+        `🚫 *WATER LIMIT REACHED*\n\nBorewell: ${borewellNo}\nUsed: ${used.toFixed(
+          1
+        )} / ${totalAllowed} L`
       );
       obj.lastAlert = 'exceeded';
     }
-
   } else if (used >= warningLimit) {
     status = 'warning';
 
     if (obj.lastAlert !== 'warning') {
       sendTelegramAlert(
-        `⚠️ *WATER USAGE WARNING*\n\n` +
-        `Borewell: ${borewellNo}\n` +
-        `Used: ${used.toFixed(1)} / ${limit} L\n\n` +
-        `⚠️ 80% limit crossed`
+        `⚠️ *WATER USAGE WARNING*\n\nBorewell: ${borewellNo}\nUsed: ${used.toFixed(
+          1
+        )} / ${totalAllowed} L`
       );
       obj.lastAlert = 'warning';
     }
-
   } else {
     obj.lastAlert = null;
   }
@@ -156,22 +170,32 @@ function calculateDashboardData(obj, userId, borewellNo) {
     name: obj.name,
     borewellNo,
     usageType: obj.usageType,
-    dailyLimit: limit,
+
+    dailyLimit: baseLimit,
     usedToday: used,
-    remainingLitre: Math.max(0, limit - used),
-    remainingTime: getRemainingTime(),
+    remainingLitre: Math.max(0, totalAllowed - used),
+    nextResetAt: getNextISTMidnightTimestamp(),
     status,
+
     extraLitersPurchased: obj.extraLitersPurchased,
-    totalExtraAmountPaid: obj.totalExtraAmountPaid
+    totalExtraAmountPaid: obj.totalExtraAmountPaid,
+
+    lastSeen: obj.lastSeen,
+
+    totalAllowed,
+    relayState: used >= totalAllowed ? 'OFF' : 'ON'
   };
 }
 
-// ================= WEBSOCKET =================
+/* ================= WEBSOCKET ================= */
 function broadcastToUser(userId, borewellNo, payload) {
   const key = `${userId}_${borewellNo}`;
 
   wss.clients.forEach(client => {
-    if (client.readyState === WebSocket.OPEN && client.userKey === key) {
+    if (
+      client.readyState === WebSocket.OPEN &&
+      client.userKey === key
+    ) {
       client.send(JSON.stringify(payload));
     }
   });
@@ -184,116 +208,182 @@ wss.on('connection', ws => {
 
       if (data.type === 'subscribe') {
         ws.userKey = `${data.userId}_${data.borewellNo}`;
-
-        const dashboardData = calculateDashboardData(
-          getUserData(data.userId, data.borewellNo),
-          data.userId,
-          data.borewellNo
+        ws.send(
+          JSON.stringify({
+            type: 'update',
+            data: calculateDashboardData(
+              getUserData(data.userId, data.borewellNo),
+              data.userId,
+              data.borewellNo
+            )
+          })
         );
-
-        ws.send(JSON.stringify({ type: 'update', data: dashboardData }));
       }
-    } catch (err) {
-      console.error('WebSocket error:', err.message);
+    } catch (e) {
+      console.error('Invalid WebSocket message');
     }
   });
 });
 
-// ================= API ROUTES =================
+/* ================= API ================= */
 
 // Dashboard
 app.get('/api/dashboard/:userId/:borewellNo', (req, res) => {
-  const { userId, borewellNo } = req.params;
-  const obj = getUserData(userId, borewellNo);
-  res.json(calculateDashboardData(obj, userId, borewellNo));
+  res.json(
+    calculateDashboardData(
+      getUserData(req.params.userId, req.params.borewellNo),
+      req.params.userId,
+      req.params.borewellNo
+    )
+  );
 });
 
-// Change usage type
-app.post('/api/usage-type', (req, res) => {
+// Update usage type
+app.post('/api/update-usage-type', (req, res) => {
   const { userId, borewellNo, usageType } = req.body;
 
-  if (!USAGE_LIMITS[usageType])
+  if (!USAGE_LIMITS[usageType]) {
     return res.status(400).json({ error: 'Invalid usage type' });
+  }
 
   const obj = getUserData(userId, borewellNo);
+
+  if (obj.usedToday > 0) {
+    return res.status(403).json({
+      error: 'Usage type locked once water usage has started'
+    });
+  }
 
   obj.usageType = usageType;
-  obj.baseLimit = USAGE_LIMITS[usageType];
-  obj.dailyLimit = USAGE_LIMITS[usageType];
-  obj.usedToday = 0;
-  obj.status = 'normal';
   obj.lastAlert = null;
 
-  const dashboardData = calculateDashboardData(obj, userId, borewellNo);
+  const data = calculateDashboardData(obj, userId, borewellNo);
+  broadcastToUser(userId, borewellNo, { type: 'update', data });
 
-  broadcastToUser(userId, borewellNo, {
-    type: 'update',
-    data: dashboardData
-  });
-
-  res.json({ success: true, data: dashboardData });
+  res.json({ success: true, data });
 });
 
-// Water Usage Update (ESP32 sync)
+// ESP32 usage
 app.post('/api/water-usage', (req, res) => {
-  const { userId, borewellNo, totalLiters } = req.body;
+  const { userId, borewellNo, litersUsed } = req.body;
 
-  if (totalLiters === undefined)
-    return res.status(400).json({ error: 'totalLiters required' });
+  if (litersUsed === undefined || litersUsed < 0) {
+    return res.status(400).json({ error: 'litersUsed required' });
+  }
 
   const obj = getUserData(userId, borewellNo);
+
+  obj.lastSeen = Date.now();
   checkAndResetDaily(obj);
 
-  let value = Number(totalLiters);
-  if (isNaN(value) || value < 0) value = 0;
+  const increment = Number(litersUsed);
 
-  obj.usedToday = value;
+  const baseLimit =
+    USAGE_LIMITS[obj.usageType] || USAGE_LIMITS.home;
 
-  const dashboardData = calculateDashboardData(obj, userId, borewellNo);
+  const totalAllowed =
+    baseLimit + obj.extraLitersPurchased;
 
-  broadcastToUser(userId, borewellNo, {
-    type: 'update',
-    data: dashboardData
-  });
+  obj.usedToday = Math.min(
+    obj.usedToday + increment,
+    totalAllowed
+  );
 
-  res.json({ success: true, data: dashboardData });
+  const data = calculateDashboardData(obj, userId, borewellNo);
+  broadcastToUser(userId, borewellNo, { type: 'update', data });
+
+  res.json({ success: true, data });
 });
 
-// Recharge Extra Liters
-app.post('/api/recharge', (req, res) => {
+/* ================= RAZORPAY ================= */
+
+// Create order
+app.post('/api/create-order', async (req, res) => {
   const { userId, borewellNo, extraLiters } = req.body;
 
-  if (!extraLiters || extraLiters <= 0)
-    return res.status(400).json({ error: "Invalid liters amount" });
-
-  const obj = getUserData(userId, borewellNo);
+  if (!extraLiters || extraLiters <= 0) {
+    return res.status(400).json({ error: 'Invalid liters amount' });
+  }
 
   const liters = Number(extraLiters);
-  const amount = liters * COST_PER_LITER;
+  const amount = liters * COST_PER_LITER * 100;
 
-  obj.dailyLimit += liters;
-  obj.extraLitersPurchased += liters;
-  obj.totalExtraAmountPaid += amount;
+  try {
+    const order = await razorpay.orders.create({
+      amount,
+      currency: 'INR',
+      receipt: `water_${userId}_${borewellNo}_${Date.now()}`,
+      notes: { userId, borewellNo, liters }
+    });
 
-  const dashboardData = calculateDashboardData(obj, userId, borewellNo);
-
-  broadcastToUser(userId, borewellNo, {
-    type: 'update',
-    data: dashboardData
-  });
-
-  res.json({ success: true, amountPaid: amount, data: dashboardData });
+    res.json(order);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Order creation failed' });
+  }
 });
 
-// ================= FRONTEND =================
+// Verify payment
+app.post('/api/verify-payment', async (req, res) => {
+  const {
+    razorpay_order_id,
+    razorpay_payment_id,
+    razorpay_signature
+  } = req.body;
+
+  const generatedSignature = crypto
+    .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+    .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+    .digest('hex');
+
+  if (generatedSignature !== razorpay_signature) {
+    return res.status(400).json({ error: 'Payment verification failed' });
+  }
+
+  const order = await razorpay.orders.fetch(razorpay_order_id);
+  const { userId, borewellNo, liters } = order.notes;
+
+  const obj = getUserData(userId, borewellNo);
+  const amount = Number(liters) * COST_PER_LITER;
+
+  obj.extraLitersPurchased += Number(liters);
+  obj.totalExtraAmountPaid += amount;
+  obj.lastAlert = null;
+
+  const data = calculateDashboardData(obj, userId, borewellNo);
+  broadcastToUser(userId, borewellNo, { type: 'update', data });
+
+  res.json({ success: true, amountPaid: amount, data });
+});
+
+// Manual reset
+app.post('/api/reset-usage', (req, res) => {
+  const { userId, borewellNo } = req.body;
+
+  if (!userId || !borewellNo) {
+    return res
+      .status(400)
+      .json({ error: 'userId and borewellNo required' });
+  }
+
+  const obj = getUserData(userId, borewellNo);
+  resetUserCompletely(obj);
+  obj.lastReset = getTodayISTMidnightTimestamp();
+
+  const data = calculateDashboardData(obj, userId, borewellNo);
+  broadcastToUser(userId, borewellNo, { type: 'update', data });
+
+  res.json({ success: true, data });
+});
+
+/* ================= FRONTEND ================= */
 app.use(express.static(path.join(__dirname, '../frontend/build')));
-app.get('*', (req, res) =>
+app.get('*', (_, res) =>
   res.sendFile(path.join(__dirname, '../frontend/build', 'index.html'))
 );
 
-// ================= START =================
+/* ================= START ================= */
 const PORT = process.env.PORT || 3001;
-
-server.listen(PORT, () => {
+server.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Server running on port ${PORT}`);
 });
